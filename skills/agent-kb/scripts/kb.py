@@ -3,6 +3,7 @@
 
 Subcommands:
   resolve [--cwd PATH]
+  list [--cwd PATH] [--kb ID] [--namespace NS] [--limit N]
   search <query> [--kb ID] [--namespace NS] [--limit N]
   dedup <keywords> --kb ID [--target REL_DIR] [--limit N]
   scan-secrets [FILE]
@@ -379,6 +380,74 @@ def run_search_in_dir(
     return results
 
 
+def cmd_list(args: argparse.Namespace) -> int:
+    kbs_raw, repo_rules, _ = load_registry()
+    kbs = sorted(
+        (load_kb_meta(kid, meta) for kid, meta in kbs_raw.items()),
+        key=lambda x: x["priority"],
+    )
+    kb_map = {k["id"]: k for k in kbs}
+    repo_root, repo_name = detect_git_repo(expand(args.cwd).resolve())
+    match = resolve_match(kbs, repo_rules, repo_root, repo_name)
+
+    targets: list[tuple[dict[str, Any], Path]] = []
+    if args.kb:
+        if args.kb not in kb_map:
+            print(json.dumps({"error": f"unknown kb: {args.kb}"}), file=sys.stderr)
+            return 1
+        kb = kb_map[args.kb]
+        root = Path(kb["path"])
+        targets.append((kb, root / args.namespace if args.namespace else root))
+    elif match and match["kb"] in kb_map:
+        kb = kb_map[match["kb"]]
+        root = Path(kb["path"])
+        if match["namespace"]:
+            targets.append((kb, root / match["namespace"]))
+        elif args.namespace:
+            targets.append((kb, root / args.namespace))
+        else:
+            targets.append((kb, root))
+    else:
+        for kb in kbs:
+            if kb["exists"]:
+                targets.append((kb, Path(kb["path"])))
+
+    items: list[dict[str, Any]] = []
+    for kb, sroot in targets:
+        kb_root = Path(kb["path"])
+        for p in iter_md_files(sroot, kb_root, kb["exclude_globs"]):
+            try:
+                head = p.read_text(encoding="utf-8", errors="ignore")[:1500]
+            except Exception:
+                head = ""
+            fm = parse_frontmatter(head)
+            status = str(fm.get("status", ""))
+            items.append({
+                "kb": kb["id"],
+                "rel_path": p.relative_to(kb_root).as_posix(),
+                "status": status or "unknown",
+                "type": fm.get("type", ""),
+                "versions": fm.get("versions", []),
+                "tags": fm.get("tags", []),
+                "updated": fm.get("updated", ""),
+                "_rank": (kb["priority"], status_rank(status)),
+            })
+
+    items.sort(key=lambda x: (x["_rank"], x["rel_path"]))
+    total = len(items)
+    trimmed = []
+    for it in items[: args.limit]:
+        it.pop("_rank", None)
+        trimmed.append(it)
+
+    print(json.dumps({
+        "match": match,
+        "count": total,
+        "notes": trimmed,
+    }, ensure_ascii=False, indent=2))
+    return 0
+
+
 def cmd_search(args: argparse.Namespace) -> int:
     kbs_raw, repo_rules, _ = load_registry()
     kbs = sorted(
@@ -510,6 +579,13 @@ def main() -> int:
     p_res = sub.add_parser("resolve", help="Resolve active KB and namespace")
     p_res.add_argument("--cwd", default=".")
     p_res.set_defaults(func=cmd_resolve)
+
+    p_lst = sub.add_parser("list", help="List note index (path, status, versions, tags)")
+    p_lst.add_argument("--cwd", default=".")
+    p_lst.add_argument("--kb", default=None)
+    p_lst.add_argument("--namespace", default=None)
+    p_lst.add_argument("--limit", type=int, default=200)
+    p_lst.set_defaults(func=cmd_list)
 
     p_srch = sub.add_parser("search", help="Search KBs with exclude_globs and status ranking")
     p_srch.add_argument("query")

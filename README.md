@@ -24,7 +24,19 @@ agent-skills/
         └── templates/      # config / .kb.json / 通用笔记模板
 ```
 
-## 快速安装
+## 让 AI Agent 一键安装（复制即用）
+
+把下面这段话直接发给 Codex / Antigravity / WorkBuddy 即可：
+
+```text
+请帮我安装 https://github.com/yuyudeqiu/agent-skills 中的 Skills：
+1. Clone 到 ~/.local/share/agent-skills（若已存在则 git pull 更新）
+2. 运行 chmod +x scripts/install.sh && ./scripts/install.sh --targets all（如我指定了端则只装对应端；遇到同名非软链目录先跳过并告诉我，不要直接覆盖）
+3. 如有需要配置 agent-kb，请先询问我的本地知识库目录，再生成 ~/.config/agent-kb/config.json（不要硬编码到仓库里）
+4. 安装完成后列出新建的软链接并做一次验证
+```
+
+## 快速安装（手动）
 
 ```bash
 git clone https://github.com/yuyudeqiu/agent-skills.git

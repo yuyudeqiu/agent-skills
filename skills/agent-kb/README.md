@@ -21,13 +21,25 @@
 仅靠 Prompt 让 Agent 每次自己读配置、展开 `~`、拼 `rg --glob`、查重和肉眼检查密钥既慢又容易漏掉排除目录。`scripts/kb.py`（纯 Python 标准库，无第三方依赖）把这些变成确定性操作：
 
 - `kb.py resolve [--cwd .]`：解析当前仓库的 `AGENTS.md`（`kb_target:`）、`repo_rules`、产品目录与是否 Git 仓
+- `kb.py list [--kb <id>] [--namespace <ns>]`：列出目标范围的精简索引（路径、`status`、`versions`、`tags`），用来弥补字面搜索的同义词盲区
 - `kb.py search "<query>"`：优先调 `rg`（缺失时自动回退纯 Python 搜索），强制跳过 `exclude_globs` 与 `*.assets/**`，按 `active` > `deprecated`/`superseded` 排序
 - `kb.py dedup "<keywords>" --kb <id> --target <dir>`：写入前按文件名、标题、正文关键词查重
 - `kb.py scan-secrets [file]`：确定性正则检测密码、Token、API Key、私钥（**只报行号与类型，不回显明文**）
 
 > 若仅复制了 `SKILL.md` 未安装 `kb.py`，两个 Skill 也支持直接回退为 `rg` 手动执行。
 
-## 快速配置
+## 让 AI Agent 帮你配置（复制即用）
+
+装好仓库后，把下面这段发给 Agent（替换成你的真实目录）：
+
+```text
+请帮我完成 agent-kb 套件的本地配置并验证：
+1. 使用 ~/.local/share/agent-skills/skills/agent-kb/templates/config.example.json 生成 ~/.config/agent-kb/config.json，把我的知识库路径填进去（例如 work: <路径>，personal: <路径>）
+2. 检查每个知识库目录结构，在根目录生成合适的 .kb.json（准确配置 layout、categories、exclude_globs 和 assets_pattern，不要改动我的笔记内容）
+3. 运行 python3 ~/.local/share/agent-skills/skills/agent-kb/scripts/kb.py resolve 与 list 验证配置生效
+```
+
+## 快速配置（手动）
 
 ```bash
 # 1. 创建本机注册表
