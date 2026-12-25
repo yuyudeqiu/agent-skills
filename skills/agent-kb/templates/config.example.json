@@ -1,0 +1,21 @@
+{
+  "kbs": {
+    "work": {
+      "path": "~/kb-work",
+      "scope": "work",
+      "priority": 1
+    },
+    "personal": {
+      "path": "~/kb-personal",
+      "scope": "personal",
+      "priority": 2
+    }
+  },
+  "repo_rules": [
+    {
+      "match": "*my-service*|*my-app*",
+      "kb": "work",
+      "namespace": "products/my-app"
+    }
+  ]
+}

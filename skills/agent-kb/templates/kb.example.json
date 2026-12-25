@@ -1,0 +1,30 @@
+{
+  "name": "work-kb",
+  "layout": "products-and-shared",
+  "products_dir": "products",
+  "shared_dir": "shared",
+  "categories": {
+    "domain": "业务规则、概念、不变量与核心链路",
+    "solutions": "问题排查、根因、升级踩坑与 FAQ",
+    "decisions": "方案设计、选型对比与取舍原因",
+    "ops": "构建打包、部署运维、接入指引与版本说明"
+  },
+  "exclude_globs": [
+    "inbox/**",
+    "daily/**",
+    "archive/**",
+    "*.assets/**",
+    ".assets/**",
+    ".obsidian/**",
+    ".quiet/**",
+    ".trash/**",
+    ".git/**",
+    "*.bak*"
+  ],
+  "assets_pattern": "{doc_stem}.assets",
+  "frontmatter": {
+    "required": ["product", "type", "status", "updated"],
+    "optional": ["versions", "tags", "aliases"],
+    "statuses": ["active", "deprecated", "superseded"]
+  }
+}
